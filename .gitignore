@@ -1,0 +1,7 @@
+*.key
+*.conf
+!*.example
+config.xml
+*.pem
+.env
+journal.md
