@@ -1,1 +1,22 @@
-﻿# Exemple assaini : remplacer les valeurs entre < >
+﻿# EXEMPLE — ne pas remplacer /etc/network/interfaces directement.
+# vmbr0 (public) : conserver la configuration existante de l'hébergeur.
+
+auto vmbr1
+iface vmbr1 inet static
+    address 10.0.0.1/24
+    bridge-ports none
+    bridge-stp off
+    bridge-fd 0
+    post-up iptables -t nat -A POSTROUTING -s 10.0.0.0/24 -o vmbr0 -j MASQUERADE
+    post-down iptables -t nat -D POSTROUTING -s 10.0.0.0/24 -o vmbr0 -j MASQUERADE
+
+auto vmbr2
+iface vmbr2 inet manual
+    bridge-ports none
+    bridge-stp off
+    bridge-fd 0
+    bridge-vlan-aware yes
+    bridge-vids 2-4094
+
+# Activer séparément net.ipv4.ip_forward=1
+
