@@ -64,7 +64,7 @@ pfSense porte l'adresse `.1` de chaque VLAN. Détail dans [docs/00-architecture/
 ## Documentation
 
 1. **Fondations** : [Proxmox sur Scaleway](docs/01-fondations/proxmox-scaleway.md), [VPN WireGuard](docs/01-fondations/wireguard-vpn.md), [Pare-feu Proxmox](docs/01-fondations/firewall-proxmox.md), [Bridges et NAT](docs/01-fondations/bridges-nat.md)
-2. **pfSense** : [Installation](docs/02-pare-feu-pfsense/installation-pfsense.md), [VLAN et règles](docs/02-pare-feu-pfsense/vlan-et-regles.md)
+2. **pfSense** : [Installation](docs/02-reseau-et-securite/installation-pfsense.md), [VLAN et règles](docs/02-reseau-et-securite/segmentation-vlan.md)
 
 Rapport complet : [Mise en place de l'infrastructure](rapports/mise-en-place-infrastructure.pdf)
 
