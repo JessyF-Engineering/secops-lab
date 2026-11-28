@@ -1,1 +1,12 @@
-﻿# Exemple assaini : remplacer les valeurs entre < >
+﻿# Exemple indicatif — ne pas déployer sans adaptation ni accès console.
+# Le journal ne confirme pas la suppression de la règle SSH de secours.
+[OPTIONS]
+enable: 0
+policy_in: DROP
+policy_out: ACCEPT
+
+[RULES]
+IN ACCEPT -p udp -dport 51820 -log nolog
+IN ACCEPT -i wg0 -source 10.10.10.0/24 -log nolog
+# Avant activation : prévoir une règle SSH de secours limitée à votre IP.
+# Ajouter seulement les règles ICMP/forwarding nécessaires après tests.
