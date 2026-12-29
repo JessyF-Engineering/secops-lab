@@ -1,5 +1,5 @@
 ﻿# Exemple indicatif — ne pas déployer sans adaptation ni accès console.
-# Le journal ne confirme pas la suppression de la règle SSH de secours.
+# Valider la politique et les accès de secours avant toute application.
 [OPTIONS]
 enable: 0
 policy_in: DROP

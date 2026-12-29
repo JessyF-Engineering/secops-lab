@@ -1,96 +1,93 @@
-# Lab d'infrastructure : Proxmox, WireGuard, pfSense et VLAN
+# SecOps Lab — Infrastructure systèmes, réseau et sécurité
 
-Lab d'infrastructure construit sur un **serveur dédié Scaleway (Elastic Metal)**, pour apprendre et pratiquer la virtualisation, le réseau, la sécurité et, à terme, la supervision (Splunk) et le SOC.
+Lab d'infrastructure construit en binôme sur un serveur dédié Scaleway (Elastic Metal). Il reproduit progressivement les fonctions d'un système d'information : virtualisation, segmentation réseau, gestion des identités, administration sécurisée, services applicatifs, supervision et SOC.
 
-**Auteurs** : Fremor Jessy et Farhat Khalifa
-
-**Compétences travaillées** : VPN, Linux, virtualisation, réseau, pare-feu, segmentation par VLAN.
-
----
+**Auteurs : Fremor Jessy et Farhat Khalifa**
 
 ## Architecture
 
-![Schéma d'architecture](schemas/architecture.svg)
-
 ```mermaid
 flowchart TB
-    PC["PC d'administration<br/>(client WireGuard)"] -- "Tunnel VPN<br/>10.10.10.0/24" --> HOTE
-    subgraph HOTE["Serveur Scaleway : Proxmox VE 9 (bare metal)"]
-        direction TB
-        FW["Pare-feu Proxmox<br/>(SSH + VPN uniquement en entrée)"]
-        VMBR1["vmbr1 : NAT<br/>10.0.0.0/24"]
-        PF["pfSense (VM)<br/>WAN 10.0.0.2"]
-        VMBR2["vmbr2 : bridge VLAN-aware"]
-        FW --> VMBR1 --> PF --> VMBR2
-        VMBR2 --> VLANS["VLAN 10 à 70<br/>10.20.N.0/24"]
-    end
+    A["Poste d'administration"] -->|"VPN WireGuard"| P["Proxmox VE 9"]
+    P --> N["vmbr1 · NAT"]
+    N --> F["pfSense · routage et filtrage"]
+    F --> T["vmbr2 · trunk 802.1Q"]
+    T --> M["VLAN 10 · MGMT / AD"]
+    T --> S["VLAN 20 · Splunk"]
+    T --> C["VLAN 30 · SOC"]
+    T --> W["VLAN 40 · DMZ"]
+    T --> I["VLAN 50 · IA"]
+    T --> D["VLAN 60 · CI/CD"]
+    T --> B["VLAN 70 · DATA"]
+    M --> J["Bastion SSH"]
+    M --> AD["Active Directory / DNS"]
+    W --> WEB["Ubuntu / Nginx · blog de test"]
+    B --> SQL["SQL Server"]
+    J -. "ProxyJump · SSH" .-> WEB
 ```
 
-Principe : le serveur n'est joignable que par **SSH** et par le **tunnel WireGuard**. Les machines du lab sont dans un réseau privé, derrière **pfSense**, qui segmente et filtre les échanges entre les VLAN.
+[Vue d'ensemble](docs/00-architecture/vue-ensemble.md) · [Plan d'adressage](docs/00-architecture/adressage-vlan.md) · [Choix techniques](docs/00-architecture/choix-techniques.md)
 
-## Plan d'adressage
+## Réalisations au 28 décembre 2026
 
-| Réseau | Plage | Rôle |
+| Domaine | État constaté dans le journal | Documentation |
 |---|---|---|
-| VPN WireGuard | `10.10.10.0/24` | Accès d'administration (serveur `.1`, PC clients) |
-| WAN de pfSense | `10.0.0.0/24` | Réseau NAT `vmbr1` (hôte `.1`, pfSense `.2`) |
-| VLAN 10, MGMT | `10.20.10.0/24` | Administration |
-| VLAN 20, AD | `10.20.20.0/24` | Active Directory |
-| VLAN 30, Splunk | `10.20.30.0/24` | Splunk |
-| VLAN 40, SOC | `10.20.40.0/24` | SOC |
-| VLAN 50, DMZ | `10.20.50.0/24` | Services exposés |
-| VLAN 60, IA | `10.20.60.0/24` | IA |
-| VLAN 70, CI/CD | `10.20.70.0/24` | Intégration et déploiement continus |
+| Virtualisation | Proxmox, conteneur Debian, VM Windows et Linux | [Fondations](docs/01-fondations/proxmox-scaleway.md), [VM Linux](docs/03-virtualisation/vm-linux.md) |
+| Réseau | pfSense, trunk VLAN-aware, plan à sept VLAN, accès VPN vers les VLAN testé | [Segmentation](docs/02-reseau-et-securite/segmentation-vlan.md), [Routage](docs/02-reseau-et-securite/routage-inter-vlan.md) |
+| Administration sécurisée | Bastion Ubuntu, clés SSH, ProxyJump et filtrage local ; tests consignés | [Bastion SSH](docs/02-reseau-et-securite/bastion-ssh.md) |
+| Identités | AD `secops.lab`, contrôleur dc01 mentionné dans le journal ; procédure à compléter | [AD DS](docs/04-active-directory/installation-adds.md) |
+| Base de données | Installation SQL Server rapportée le 07/12 ; recette à compléter | [SQL Server](docs/13-data/installation-sql-server.md) |
+| DMZ | Nginx, aperçu du blog et durcissement applicatif ; consultation privée validée | [Serveur web](docs/07-dmz/serveur-web.md), [Sécurité](docs/07-dmz/securisation-services.md) |
+| Splunk | Architecture cible et parcours Admin préparés ; déploiement non documenté | [Architecture Splunk](docs/05-splunk/architecture-splunk.md) |
+| SOC, IA, CI/CD | Déploiements à documenter | [Plan du projet](#structure-du-dépôt) |
 
-pfSense porte l'adresse `.1` de chaque VLAN. Détail dans [docs/00-architecture/adressage-vlan.md](docs/00-architecture/adressage-vlan.md).
+Le blog est consulté par tunnel SSH pendant sa phase de test. Il n'est pas publié sur Internet.
 
-## Avancement
+## Compétences techniques démontrées
 
-| Brique | VLAN | Statut |
-|---|---|---|
-| Proxmox VE sur Scaleway | – | Fait |
-| VPN WireGuard | – | Fait |
-| Pare-feu Proxmox | – | Fait |
-| Réseau interne (bridges, NAT) | – | Fait |
-| pfSense et VLAN | 10 | En cours |
-| Active Directory | 20 | À venir |
-| Splunk | 30 | À venir |
-| SOC | 40 | À venir |
-| DMZ | 50 | À venir |
-| IA | 60 | À venir |
-| CI/CD | 70 | À venir |
-| Migration de WireGuard vers pfSense | – | À venir |
+- Administration Linux et Windows, virtualisation KVM/LXC avec Proxmox.
+- VPN WireGuard, routage IPv4, NAT, VLAN 802.1Q, DHCP et filtrage pfSense.
+- SSH par clé, bastion, ProxyJump, pare-feu local UFW et configuration réseau persistante.
+- Déploiement d'un serveur web Nginx et contrôle de sa configuration.
+- Diagnostic d'incidents réseau et systèmes, validation technique et documentation.
 
 ## Documentation
 
-1. **Fondations** : [Proxmox sur Scaleway](docs/01-fondations/proxmox-scaleway.md), [VPN WireGuard](docs/01-fondations/wireguard-vpn.md), [Pare-feu Proxmox](docs/01-fondations/firewall-proxmox.md), [Bridges et NAT](docs/01-fondations/bridges-nat.md)
-2. **pfSense** : [Installation](docs/02-reseau-et-securite/installation-pfsense.md), [VLAN et règles](docs/02-reseau-et-securite/segmentation-vlan.md)
-
-Rapport complet : [Mise en place de l'infrastructure](rapports/mise-en-place-infrastructure.pdf)
-
-## Choix de conception
-
-- **Surface d'exposition minimale** : seuls SSH et le tunnel WireGuard sont ouverts sur l'IP publique du serveur.
-- **Tout est derrière un pare-feu dédié** : pfSense filtre les échanges entre les réseaux, au lieu de laisser les machines se joindre librement.
-- **Un VLAN par fonction** : un incident dans un réseau ne se propage pas aux autres.
-- **Bridge VLAN-aware** : un seul bridge (`vmbr2`) transporte tous les VLAN, les étiquettes sont posées par pfSense et par les cartes des VM.
-
-## Sécurité du dépôt
-
-Ce dépôt ne contient **aucun secret** : pas de clés privées, de mots de passe, d'export de configuration pfSense ni d'adresse IP publique. Les fichiers de configuration sont fournis en `*.example`, avec des valeurs à remplacer (`<IP_PUBLIQUE>`, `<CLE_PRIVEE>`).
+- [Installation Proxmox](docs/01-fondations/proxmox-scaleway.md) · [WireGuard](docs/01-fondations/wireguard-vpn.md) · [Bridges et NAT](docs/01-fondations/bridges-nat.md)
+- [pfSense](docs/02-reseau-et-securite/installation-pfsense.md) · [Trunk 802.1Q](docs/02-reseau-et-securite/configuration-trunk-8021q.md) · [DHCP](docs/02-reseau-et-securite/configuration-dhcp.md) · [Matrice des flux](docs/02-reseau-et-securite/matrice-des-flux.md)
+- [Bastion et accès SSH](docs/02-reseau-et-securite/bastion-ssh.md) · [Architecture DMZ](docs/07-dmz/architecture-dmz.md) · [Nginx](docs/07-dmz/serveur-web.md)
+- [Gestion des incidents](docs/11-exploitation-et-maintenance/gestion-incidents.md) · [Recette technique](docs/12-recette-technique/recette-infrastructure.md)
 
 ## Structure du dépôt
 
-```
-docs/        documentation par étape
-schemas/     schéma d'architecture et adressage
-configs/     exemples de configuration assainis
-rapports/    rapport PDF
+```text
+docs/
+  00-architecture/
+  01-fondations/
+  02-reseau-et-securite/
+  03-virtualisation/
+  04-active-directory/
+  05-splunk/
+  06-soc/
+  07-dmz/
+  08-intelligence-artificielle/
+  09-cicd/
+  10-sauvegarde-et-restauration/
+  11-exploitation-et-maintenance/
+  12-recette-technique/
+  13-data/
+configs/   exemples assainis
+schemas/   vue d'adressage
+scripts/   automatisation
+rapports/  livrables techniques
 ```
 
 ## Prochaines étapes
 
-- Finir le VLAN 10 (administration) et ses règles de pare-feu
-- Créer les VLAN 20 à 70 et leurs règles
-- Déployer les machines de chaque VLAN
-- Migrer le serveur WireGuard sur pfSense
+- Finaliser la qualification de la politique de sécurité avant toute ouverture externe.
+- Compléter la documentation des identités et de SQL Server, puis déployer les composants Splunk.
+- Automatiser les mises à jour du blog et prévoir un retour arrière ; préparer les sauvegardes et tests de restauration.
+
+## Sécurité du dépôt
+
+Les configurations publiées sont des exemples et la documentation n'inclut pas les secrets, les IP publiques, les identifiants nominatifs ou les exports réels. Les vérifications sensibles restent dans le journal privé. Les étapes non confirmées sont distinguées des réalisations.

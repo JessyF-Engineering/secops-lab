@@ -4,4 +4,8 @@
 config.xml
 *.pem
 .env
-journal.md
+.env.*
+!.env.example
+journal*.md
+*.p12
+*.pfx

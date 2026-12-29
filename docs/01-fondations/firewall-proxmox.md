@@ -24,11 +24,14 @@ pve-firewall compile
 ```
 
 - VPN actif : accès à Proxmox et SSH via `10.10.10.1`.
-- VPN coupé : accès public à `8006` refusé.
-- La suppression de la règle SSH de secours n’est pas confirmée dans le journal.
+- Valider les refus attendus depuis l’extérieur et vérifier les accès nécessaires via le VPN. Les contrôles opérationnels détaillés restent privés.
 
 ## Problèmes rencontrés et solutions
 
 - Une règle trop restrictive peut couper l’administration : garder la console Scaleway.
 - Le 09/11, le conteneur CT100 pouvait sortir sur Internet mais ne pouvait pas pinguer `10.0.0.1` : le firewall de l’hôte bloquait l’ICMP entrant.
-- Une règle ICMP sur `vmbr1` a été proposée ; résultat final non consigné.
+- Une autorisation ICMP limitée a été étudiée ; distinguer trafic vers l'hôte et trafic routé.
+
+## Compétences mobilisées
+
+Filtrage réseau, accès hors bande, diagnostic ICMP, gestion prudente des changements.
